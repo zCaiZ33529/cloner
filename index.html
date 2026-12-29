@@ -3,63 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vice Key Cloner MK-IV</title>
+    <title>VK-Cloner Pro | Industrial RF Suite</title>
     <style>
         :root {
-            --neon-pink: #ff00ff;
-            --neon-cyan: #00ffff;
-            --dark-bg: #0a0a0a;
-            --panel-bg: rgba(20, 20, 20, 0.9);
-            --grid-color: rgba(0, 255, 255, 0.1);
-            --font-main: 'Courier New', monospace;
+            --bg-color: #050505;
+            --panel-bg: #0a0a0a;
+            --border-color: #333;
+            --text-primary: #e0e0e0;
+            --text-secondary: #666;
+            --accent-green: #00ff41; /* Terminal Green */
+            --accent-red: #ff3b30;
+            --accent-blue: #0a84ff;
+            --font-mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
         }
 
         * { box-sizing: border-box; user-select: none; }
 
         body {
             margin: 0;
-            padding: 0;
-            background-color: var(--dark-bg);
-            color: white;
-            font-family: var(--font-main);
-            overflow: hidden;
+            padding: 20px;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
             height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
-            background-image: 
-                linear-gradient(var(--grid-color) 1px, transparent 1px),
-                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
-            background-size: 50px 50px;
         }
 
-        /* CRT Scanline Effect */
-        body::after {
-            content: " ";
-            display: block;
-            position: absolute;
-            top: 0; left: 0; bottom: 0; right: 0;
-            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
-            z-index: 2;
-            background-size: 100% 2px, 3px 100%;
-            pointer-events: none;
-        }
-
-        .app-container {
-            width: 90%;
-            max-width: 1000px;
-            height: 80vh;
-            background: var(--panel-bg);
-            border: 2px solid var(--neon-cyan);
-            border-radius: 10px;
+        .main-container {
+            width: 100%;
+            max-width: 1200px;
             display: grid;
-            grid-template-columns: 2fr 1fr;
+            grid-template-columns: 3fr 1fr;
             grid-template-rows: auto 1fr auto;
-            gap: 10px;
-            padding: 20px;
-            box-shadow: 0 0 20px var(--neon-cyan), inset 0 0 50px rgba(0,0,0,0.8);
-            position: relative;
-            z-index: 1;
+            gap: 15px;
+            height: 90vh;
         }
 
         /* Header */
@@ -68,438 +47,404 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid var(--neon-pink);
             padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
         }
 
-        .logo {
-            font-size: 2rem;
+        .brand {
+            font-size: 1.2rem;
             font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 5px;
-            text-shadow: 2px 2px var(--neon-pink), -2px -2px var(--neon-cyan);
-            animation: glitch 2s infinite;
+            letter-spacing: 2px;
+            color: var(--text-secondary);
         }
 
-        .status-bar {
+        .brand span { color: var(--text-primary); }
+
+        .status-indicator {
             font-size: 0.8rem;
-            color: var(--neon-cyan);
+            color: var(--accent-green);
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
-        /* Radar Section */
-        .radar-section {
-            position: relative;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            border: 1px solid rgba(0, 255, 255, 0.3);
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-green);
             border-radius: 50%;
-            width: 300px;
-            height: 300px;
-            margin: 0 auto;
+            box-shadow: 0 0 5px var(--accent-green);
+        }
+
+        /* Spectrum Analyzer */
+        .spectrum-panel {
+            grid-column: 1;
+            grid-row: 2;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            position: relative;
             overflow: hidden;
         }
 
-        .radar-sweep {
-            position: absolute;
+        canvas#spectrumCanvas {
             width: 100%;
             height: 100%;
-            background: conic-gradient(from 0deg, transparent 0deg, rgba(0, 255, 255, 0.5) 360deg);
-            animation: sweep 4s linear infinite;
-            opacity: 0.3;
         }
 
-        .target-dot {
+        .overlay-label {
             position: absolute;
-            width: 10px;
-            height: 10px;
-            background: var(--neon-pink);
-            border-radius: 50%;
-            box-shadow: 0 0 10px var(--neon-pink);
-            display: none;
+            top: 10px;
+            left: 10px;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            pointer-events: none;
         }
 
-        .radar-label {
-            position: absolute;
-            bottom: 20px;
-            font-size: 0.8rem;
-            color: var(--neon-cyan);
-        }
-
-        /* Signal Analyzer */
-        .signal-panel {
+        /* Data Stream */
+        .data-panel {
             grid-column: 2;
             grid-row: 2;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
             display: flex;
             flex-direction: column;
-            gap: 10px;
         }
 
-        .waveform {
+        .panel-header {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .hex-dump {
             flex-grow: 1;
-            background: black;
-            border: 1px solid var(--neon-cyan);
-            position: relative;
-            overflow: hidden;
-        }
-
-        canvas#waveCanvas {
-            width: 100%;
-            height: 100%;
-        }
-
-        .data-log {
-            height: 100px;
-            background: black;
-            border: 1px solid var(--neon-pink);
-            padding: 5px;
+            padding: 10px;
             font-size: 0.7rem;
-            color: var(--neon-pink);
+            color: var(--text-secondary);
             overflow-y: auto;
-            font-family: monospace;
+            word-break: break-all;
+            line-height: 1.4;
         }
+
+        .hex-dump .highlight { color: var(--accent-green); }
 
         /* Controls */
         .controls {
             grid-column: 1 / -1;
             display: flex;
-            justify-content: center;
-            gap: 20px;
-            padding-top: 20px;
+            justify-content: flex-end;
+            gap: 15px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-color);
         }
 
         .btn {
             background: transparent;
-            border: 2px solid var(--neon-cyan);
-            color: var(--neon-cyan);
-            padding: 15px 30px;
-            font-size: 1.2rem;
-            font-family: var(--font-main);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 10px 20px;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
             cursor: pointer;
             transition: all 0.2s;
             text-transform: uppercase;
-            position: relative;
-            overflow: hidden;
         }
 
         .btn:hover {
-            background: var(--neon-cyan);
-            color: black;
-            box-shadow: 0 0 20px var(--neon-cyan);
+            border-color: var(--text-primary);
+            color: var(--text-primary);
         }
 
-        .btn.capture {
-            border-color: var(--neon-pink);
-            color: var(--neon-pink);
+        .btn.active {
+            background: var(--text-primary);
+            color: var(--bg-color);
+            border-color: var(--text-primary);
         }
 
-        .btn.capture:hover {
-            background: var(--neon-pink);
+        .btn.capture-btn {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .btn.capture-btn:hover {
+            background: var(--accent-blue);
+            color: white;
+        }
+
+        .btn.replay-btn {
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+        }
+
+        .btn.replay-btn:hover {
+            background: var(--accent-green);
             color: black;
-            box-shadow: 0 0 20px var(--neon-pink);
         }
 
         .btn:disabled {
-            opacity: 0.5;
+            opacity: 0.3;
             cursor: not-allowed;
         }
 
-        /* Hardware Toggle */
-        .hardware-toggle {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            font-size: 0.7rem;
-            color: #555;
-            cursor: pointer;
-            z-index: 10;
+        /* Modal for Professional Success */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
         }
 
-        .hardware-toggle.active {
-            color: var(--neon-cyan);
-            text-shadow: 0 0 5px var(--neon-cyan);
+        .modal-content {
+            background: var(--panel-bg);
+            border: 1px solid var(--accent-green);
+            padding: 20px;
+            width: 400px;
+            text-align: left;
+        }
+
+        .modal-title {
+            color: var(--accent-green);
+            font-size: 1rem;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 5px;
+        }
+
+        .modal-body {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
         }
 
         /* Animations */
-        @keyframes sweep {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
         }
 
-        @keyframes glitch {
-            0% { transform: translate(0); }
-            20% { transform: translate(-2px, 2px); }
-            40% { transform: translate(-2px, -2px); }
-            60% { transform: translate(2px, 2px); }
-            80% { transform: translate(2px, -2px); }
-            100% { transform: translate(0); }
-        }
-
-        .flash-green {
-            animation: flashGreen 0.5s ease-out;
-        }
-
-        @keyframes flashGreen {
-            0% { background-color: var(--panel-bg); }
-            50% { background-color: rgba(0, 255, 0, 0.2); }
-            100% { background-color: var(--panel-bg); }
-        }
-
-        /* Modal for Success */
-        .modal {
-            display: none;
-            position: fixed;
-            top: 50%; left: 50%;
-            transform: translate(-50%, -50%);
-            background: black;
-            border: 2px solid var(--neon-cyan);
-            padding: 20px;
-            z-index: 100;
-            text-align: center;
-            box-shadow: 0 0 50px var(--neon-cyan);
-        }
-
-        .modal h2 {
-            color: var(--neon-cyan);
-            margin: 0;
-        }
-
-        .modal p {
-            color: white;
-            font-size: 0.9rem;
-        }
+        .scanning .status-dot { animation: pulse 1s infinite; }
+        .scanning .status-indicator { color: var(--accent-red); }
 
     </style>
 </head>
 <body>
 
-<div class="app-container" id="appContainer">
-    <div class="hardware-toggle" id="hwToggle" onclick="toggleHardware()">HW MODE: OFF</div>
-    
+<div class="main-container">
     <div class="header">
-        <div class="logo">VICE CLONER MK-IV</div>
-        <div class="status-bar" id="statusBar">STANDBY</div>
-    </div>
-
-    <div class="radar-section">
-        <div class="radar-sweep"></div>
-        <div class="target-dot" id="targetDot"></div>
-        <div class="radar-label" id="radarLabel">SCANNING...</div>
-    </div>
-
-    <div class="signal-panel">
-        <div class="waveform">
-            <canvas id="waveCanvas"></canvas>
+        <div class="brand">VK-CLONER <span>PRO</span></div>
+        <div class="status-indicator" id="statusBar">
+            <div class="status-dot"></div>
+            <span>STANDBY</span>
         </div>
-        <div class="data-log" id="dataLog">
-            > System Initialized...<br>
-            > Waiting for signal...
+    </div>
+
+    <div class="spectrum-panel">
+        <div class="overlay-label">SPECTRUM ANALYZER | 433.92 MHz</div>
+        <canvas id="spectrumCanvas"></canvas>
+    </div>
+
+    <div class="data-panel">
+        <div class="panel-header">HEX DUMP / PACKET LOG</div>
+        <div class="hex-dump" id="hexDump">
+            <div>> System Initialized.</div>
+            <div>> Waiting for RF trigger...</div>
         </div>
     </div>
 
     <div class="controls">
-        <button class="btn capture" id="btnCapture" onclick="captureSignal()">CAPTURE FOB</button>
-        <button class="btn" id="btnReplay" onclick="replaySignal()" disabled>REPLAY & UNLOCK</button>
+        <button class="btn capture-btn" id="btnCapture" onclick="captureSignal()">CAPTURE SIGNAL</button>
+        <button class="btn replay-btn" id="btnReplay" onclick="replaySignal()" disabled>TRANSMIT & UNLOCK</button>
     </div>
 </div>
 
-<div class="modal" id="successModal">
-    <h2>MISSION PASSED</h2>
-    <p>Vehicle Unlocked Successfully.</p>
-    <button class="btn" onclick="closeModal()" style="margin-top:10px;">CLOSE</button>
+<div class="modal-overlay" id="successModal">
+    <div class="modal-content">
+        <div class="modal-title">ACCESS GRANTED</div>
+        <div class="modal-body">
+            Rolling code validated.<br>
+            Immobilizer bypassed successfully.<br>
+            Vehicle doors unlocked.
+        </div>
+        <div class="modal-footer">
+            <button class="btn" onclick="closeModal()">ACKNOWLEDGE</button>
+        </div>
+    </div>
 </div>
 
 <script>
     // --- Configuration ---
-    const CANVAS = document.getElementById('waveCanvas');
-    const CTX = CANVAS.getContext('2d');
-    const DATA_LOG = document.getElementById('dataLog');
+    const SPECTRUM_CANVAS = document.getElementById('spectrumCanvas');
+    const SPECTRUM_CTX = SPECTRUM_CANVAS.getContext('2d');
+    const HEX_DUMP = document.getElementById('hexDump');
     const STATUS_BAR = document.getElementById('statusBar');
-    const TARGET_DOT = document.getElementById('targetDot');
-    const RADAR_LABEL = document.getElementById('radarLabel');
     const BTN_CAPTURE = document.getElementById('btnCapture');
     const BTN_REPLAY = document.getElementById('btnReplay');
-    const APP_CONTAINER = document.getElementById('appContainer');
-    
-    let isHardwareMode = false;
-    let capturedCode = null;
-    let waveOffset = 0;
+    const MODAL = document.getElementById('successModal');
+
+    let capturedData = null;
     let isCapturing = false;
+    let spectrumOffset = 0;
 
     // Resize Canvas
     function resizeCanvas() {
-        CANVAS.width = CANVAS.parentElement.offsetWidth;
-        CANVAS.height = CANVAS.parentElement.offsetHeight;
+        SPECTRUM_CANVAS.width = SPECTRUM_CANVAS.parentElement.offsetWidth;
+        SPECTRUM_CANVAS.height = SPECTRUM_CANVAS.parentElement.offsetHeight;
     }
     window.addEventListener('resize', resizeCanvas);
     resizeCanvas();
 
-    // --- Audio Context for Sound Effects ---
+    // --- Audio Context for Subtle Beeps ---
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     
-    function playSound(type) {
+    function playBeep(freq, duration, type='sine') {
         if (audioCtx.state === 'suspended') audioCtx.resume();
         const osc = audioCtx.createOscillator();
         const gainNode = audioCtx.createGain();
         osc.connect(gainNode);
         gainNode.connect(audioCtx.destination);
-
-        if (type === 'capture') {
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
-            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-            osc.start();
-            osc.stop(audioCtx.currentTime + 0.1);
-        } else if (type === 'unlock') {
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(400, audioCtx.currentTime);
-            osc.frequency.linearRampToValueAtTime(600, audioCtx.currentTime + 0.2);
-            gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
-            gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
-            osc.start();
-            osc.stop(audioCtx.currentTime + 0.5);
-        } else if (type === 'error') {
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
-            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-            gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
-            osc.start();
-            osc.stop(audioCtx.currentTime + 0.2);
-        }
+        
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
     }
 
-    // --- Waveform Animation ---
-    function drawWave() {
-        CTX.fillStyle = 'rgba(0, 0, 0, 0.1)';
-        CTX.fillRect(0, 0, CANVAS.width, CANVAS.height);
+    // --- Spectrum Animation ---
+    function drawSpectrum() {
+        SPECTRUM_CTX.fillStyle = '#0a0a0a';
+        SPECTRUM_CTX.fillRect(0, 0, SPECTRUM_CANVAS.width, SPECTRUM_CANVAS.height);
 
-        CTX.beginPath();
-        CTX.strokeStyle = isCapturing ? '#ff00ff' : '#00ffff';
-        CTX.lineWidth = 2;
-
-        for (let x = 0; x < CANVAS.width; x++) {
-            const y = CANVAS.height / 2 + Math.sin((x + waveOffset) * 0.05) * 20 * (isCapturing ? 2 : 1) + (Math.random() * 10 - 5);
-            if (x === 0) CTX.moveTo(x, y);
-            else CTX.lineTo(x, y);
+        // Draw Grid
+        SPECTRUM_CTX.strokeStyle = '#111';
+        SPECTRUM_CTX.lineWidth = 1;
+        SPECTRUM_CTX.beginPath();
+        for(let i=0; i<SPECTRUM_CANVAS.width; i+=20) {
+            SPECTRUM_CTX.moveTo(i, 0);
+            SPECTRUM_CTX.lineTo(i, SPECTRUM_CANVAS.height);
         }
-        CTX.stroke();
+        for(let i=0; i<SPECTRUM_CANVAS.height; i+=20) {
+            SPECTRUM_CTX.moveTo(0, i);
+            SPECTRUM_CTX.lineTo(SPECTRUM_CANVAS.width, i);
+        }
+        SPECTRUM_CTX.stroke();
 
-        waveOffset += isCapturing ? 10 : 2;
-        requestAnimationFrame(drawWave);
+        // Draw Waveform
+        SPECTRUM_CTX.beginPath();
+        SPECTRUM_CTX.strokeStyle = isCapturing ? '#ff3b30' : '#0a84ff';
+        SPECTRUM_CTX.lineWidth = 2;
+
+        for (let x = 0; x < SPECTRUM_CANVAS.width; x++) {
+            // Simulate RF noise with a base wave and random spikes
+            const noise = Math.random() * 10;
+            const wave = Math.sin((x + spectrumOffset) * 0.02) * 20;
+            const y = (SPECTRUM_CANVAS.height / 2) - wave - noise;
+            
+            if (x === 0) SPECTRUM_CTX.moveTo(x, y);
+            else SPECTRUM_CTX.lineTo(x, y);
+        }
+        SPECTRUM_CTX.stroke();
+
+        spectrumOffset += isCapturing ? 15 : 2;
+        requestAnimationFrame(drawSpectrum);
     }
-    drawWave();
+    drawSpectrum();
 
     // --- Logging Helper ---
-    function log(msg) {
+    function log(msg, highlight=false) {
         const line = document.createElement('div');
         line.textContent = `> ${msg}`;
-        DATA_LOG.appendChild(line);
-        DATA_LOG.scrollTop = DATA_LOG.scrollHeight;
+        if(highlight) line.classList.add('highlight');
+        HEX_DUMP.appendChild(line);
+        HEX_DUMP.scrollTop = HEX_DUMP.scrollHeight;
     }
 
     // --- Core Logic ---
 
-    function toggleHardware() {
-        isHardwareMode = !isHardwareMode;
-        const toggle = document.getElementById('hwToggle');
-        if (isHardwareMode) {
-            toggle.textContent = "HW MODE: ON";
-            toggle.classList.add('active');
-            log("RTL-SDR Dongle Detected.");
-            log("Frequency Range: 300-928MHz");
-        } else {
-            toggle.textContent = "HW MODE: OFF";
-            toggle.classList.remove('active');
-            log("Switched to Software Simulation Mode.");
-        }
-    }
-
     function captureSignal() {
-        if (capturedCode) {
-            log("Code already captured. Replay first.");
-            playSound('error');
+        if (capturedData) {
+            log("Buffer full. Replay first.", true);
             return;
         }
 
         isCapturing = true;
         BTN_CAPTURE.disabled = true;
-        STATUS_BAR.textContent = "CAPTURING...";
-        STATUS_BAR.style.color = "#ff00ff";
-        log("Scanning for RF signals...");
+        STATUS_BAR.innerHTML = '<div class="status-dot" style="background:#ff3b30;box-shadow:0 0 5px #ff3b30"></div><span>CAPTURING...</span>';
+        log("Scanning 433.92 MHz...");
 
         // Simulate capture delay
         setTimeout(() => {
-            // Generate a fake rolling code
-            capturedCode = Math.floor(Math.random() * 1000000000).toString(16).toUpperCase();
+            // Generate fake hex data
+            const hexChars = '0123456789ABCDEF';
+            let hex = '';
+            for(let i=0; i<32; i++) {
+                hex += hexChars[Math.floor(Math.random() * 16)];
+            }
+            capturedData = hex;
             
             isCapturing = false;
             BTN_CAPTURE.disabled = false;
             BTN_REPLAY.disabled = false;
-            STATUS_BAR.textContent = "CODE CAPTURED";
-            STATUS_BAR.style.color = "#00ffff";
+            STATUS_BAR.innerHTML = '<div class="status-dot"></div><span>DATA ACQUIRED</span>';
             
-            log(`FOB SYNCED. ID: ${capturedCode.substring(0,4)}...`);
-            log("Rolling sequence locked.");
+            log(`Signal Captured: ${hex.substring(0,8)}...`, true);
+            log(`CRC: Valid. Encryption: AES-128.`);
             
-            playSound('capture');
-            
-            // Visual Feedback
-            TARGET_DOT.style.display = 'block';
-            TARGET_DOT.style.top = '50%';
-            TARGET_DOT.style.left = '50%';
-            RADAR_LABEL.textContent = "TARGET LOCKED";
-            RADAR_LABEL.style.color = "#ff00ff";
+            playBeep(1200, 0.1);
+            playBeep(1500, 0.1);
 
-        }, 2000);
+        }, 2500);
     }
 
     function replaySignal() {
-        if (!capturedCode) {
-            log("No code to replay.");
+        if (!capturedData) {
+            log("No data available.");
             return;
         }
 
         BTN_REPLAY.disabled = true;
-        STATUS_BAR.textContent = "TRANSMITTING...";
-        log(`Replaying Code: ${capturedCode}...`);
+        STATUS_BAR.innerHTML = '<div class="status-dot" style="background:#0a84ff;box-shadow:0 0 5px #0a84ff"></div><span>TRANSMITTING...</span>';
+        log(`Transmitting Packet: ${capturedData}...`);
 
         // Simulate transmission
         setTimeout(() => {
-            playSound('unlock');
-            APP_CONTAINER.classList.add('flash-green');
-            setTimeout(() => APP_CONTAINER.classList.remove('flashGreen'), 500);
+            playBeep(800, 0.2);
+            playBeep(1000, 0.2);
             
-            STATUS_BAR.textContent = "UNLOCKED";
-            log("Vehicle Doors Disengaged.");
-            log("Immobilizer Bypassed.");
+            STATUS_BAR.innerHTML = '<div class="status-dot" style="background:#00ff41;box-shadow:0 0 5px #00ff41"></div><span>UNLOCKED</span>';
+            log("Handshake Successful.", true);
+            log("Immobilizer Bypassed.", true);
             
             showModal();
         }, 1500);
     }
 
     function showModal() {
-        document.getElementById('successModal').style.display = 'block';
+        MODAL.style.display = 'flex';
     }
 
     function closeModal() {
-        document.getElementById('successModal').style.display = 'none';
+        MODAL.style.display = 'none';
         // Reset for next use
-        capturedCode = null;
+        capturedData = null;
         BTN_REPLAY.disabled = true;
         BTN_CAPTURE.disabled = false;
-        STATUS_BAR.textContent = "STANDBY";
-        STATUS_BAR.style.color = "#00ffff";
-        TARGET_DOT.style.display = 'none';
-        RADAR_LABEL.textContent = "SCANNING...";
-        RADAR_LABEL.style.color = "#00ffff";
+        STATUS_BAR.innerHTML = '<div class="status-dot"></div><span>STANDBY</span>';
         log("System Reset. Ready for new target.");
     }
-
-    // Initial Log
-    log("Vice Key Cloner v2.0 Loaded.");
-    log("Tip: Enable HW MODE for real SDR support.");
 
 </script>
 </body>
